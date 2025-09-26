@@ -1,0 +1,306 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SUPER‑MODE v3 — Live Analyzer (No Cooldown/Gap/Phase)</title>
+  <style>
+    :root{
+      --bg:#0a0f14; --panel:#0f1620; --ink:#e6f1ff; --muted:#8aa1b1; --accent:#66e0ff; --accent2:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+    }
+    html,body{height:100%;}
+    body{margin:0;background:radial-gradient(1200px 600px at 10% -20%, #0f2333 0%, #0a0f14 45%, #071019 100%);color:var(--ink);font-family:Inter,system-ui,Segoe UI,Roboto,Ubuntu,Arial,sans-serif;}
+    .wrap{max-width:1120px;margin:24px auto;padding:0 16px 48px;}
+    header{display:flex;gap:10px;align-items:center;justify-content:space-between}
+    h1{font-size:22px;margin:0 0 4px;letter-spacing:0.2px}
+    .sub{font-size:12px;color:var(--muted)}
+    .tag{font-size:11px;color:var(--muted);padding:4px 8px;border:1px solid #243142;border-radius:999px;background:#0c1520}
+    .grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;margin-top:18px}
+    .card{background:linear-gradient(180deg,#0f1824,#0b1220 70%);border:1px solid #1c2a3a;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.02)}
+    .card h3{margin:0 0 10px;font-size:14px;color:#cfe7ff;letter-spacing:.3px}
+    .card .body{padding:14px}
+    textarea, input[type="number"], input[type="text"], select{width:100%;box-sizing:border-box;border-radius:10px;background:#0b1420;border:1px solid #1c2a3a;color:var(--ink);padding:10px 12px;font-size:13px;outline:none}
+    textarea{min-height:88px;resize:vertical}
+    .row{display:grid;gap:10px}
+    .row.cols-2{grid-template-columns:1fr 1fr}
+    .row.cols-3{grid-template-columns:1fr 1fr 1fr}
+    .hint{font-size:11px;color:var(--muted);margin-top:6px}
+    .switch{display:flex;align-items:center;gap:8px;font-size:13px;color:#cde4ff;margin-top:6px}
+    .switch input{transform:scale(1.05)}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    button{appearance:none;border:1px solid #243142;background:linear-gradient(180deg,#13243a,#0f1b2e);color:#d9ebff;padding:10px 14px;border-radius:12px;font-weight:600;letter-spacing:.2px;cursor:pointer}
+    button:hover{filter:brightness(1.08)}
+    .ghost{border-color:#2a3751;background:linear-gradient(180deg,#0f1630,#0d1326);}
+    .accent{border-color:#185c7a;background:linear-gradient(180deg,#0b2a3a,#0a2230)}
+    .ok{border-color:#14532d;background:linear-gradient(180deg,#0d2a1a,#0b2216)}
+    .pill{display:inline-flex;gap:6px;align-items:center;border:1px solid #223043;background:#0b1420;padding:6px 10px;border-radius:999px;font-size:12px;color:#cfe7ff}
+    .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .kpi .cell{background:#0b1520;border:1px solid #1b2a3b;border-radius:12px;padding:10px}
+    .kpi .cell b{font-size:15px}
+    .out{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background:#0b1420;border:1px dashed #233246;border-radius:12px;padding:12px;font-size:14px;line-height:1.5}
+    .hl{color:var(--accent)}
+    .tier-1{color:var(--ok)}
+    .tier-2{color:#60a5fa}
+    .tier-3{color:var(--warn)}
+    .no{color:var(--bad)}
+    footer{margin-top:18px;color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>SUPER‑MODE v3 — Live Analyzer</h1>
+        <div class="sub">No cooldown • No gap • No phase • Local‑only (paste odds)</div>
+      </div>
+      <div class="pill" id="clock">--:-- Asia/Colombo</div>
+    </header><div class="grid">
+  <!-- INPUTS -->
+  <section class="card">
+    <div class="body">
+      <h3>Inputs</h3>
+      <div class="row">
+        <label>roll60 (last 60 odds)
+          <textarea id="roll60" placeholder="e.g. 1.8, 12.4, 3.1, 1.5, 7.9, ..."></textarea>
+        </label>
+        <label>roll30 (last 30 odds)
+          <textarea id="roll30" placeholder="e.g. 1.7, 2.1, 3.9, 6.0, 11.8, ..."></textarea>
+        </label>
+        <label>roll8 (last 8 odds)
+          <textarea id="roll8" placeholder="e.g. 6.1, 1.7, 8.9, 1.3, 2.2, ..."></textarea>
+        </label>
+      </div>
+      <div class="row cols-3" style="margin-top:10px">
+        <label>H_last ≥10x
+          <input id="hLast" type="number" step="0.01" placeholder="e.g. 13.4" />
+        </label>
+        <label>Pink Gate last 5 odds (optional)
+          <input id="last5" type="text" placeholder="e.g. 2.14, 1.9, 2.05, 2.11, 2.02" />
+        </label>
+        <label class="switch"><input id="pinkGate" type="checkbox"/> pink_gate = on</label>
+      </div>
+      <div class="row cols-3" style="margin-top:10px">
+        <label>Safeguard: hits ≥10x in last 12
+          <input id="hits12" type="number" min="0" max="12" step="1" value="0"/>
+        </label>
+        <label>Tier‑3 loss counter
+          <input id="t3loss" type="number" min="0" step="1" value="0"/>
+        </label>
+        <label class="switch"><input id="pgMissed" type="checkbox"/> Pink Gate fired & missed (cooldown)</label>
+      </div>
+      <div class="actions">
+        <button class="accent" id="btnRun">Generate Signal</button>
+        <button class="ghost" id="btnDemo">Demo fill</button>
+        <button id="btnClear">Clear</button>
+        <button class="ok" id="btnCopy">Copy Output</button>
+      </div>
+      <div class="hint">Paste comma/space separated numbers. This app does <b>not</b> scrape any site; it only computes from what you paste.</div>
+    </div>
+  </section>
+
+  <!-- SCORES / KPIs -->
+  <section class="card">
+    <div class="body">
+      <h3>Micro‑Scores</h3>
+      <div class="kpi">
+        <div class="cell"><div>HRi Density (D10)</div><b id="kHri">—</b><div class="hint">count(roll60 ≥ 10) / 60</div></div>
+        <div class="cell"><div>Burst Momentum</div><b id="kBurst">—</b><div class="hint">0.65·B6 + 0.35·bonus</div></div>
+        <div class="cell"><div>Volatility (entropy)</div><b id="kVol">—</b><div class="hint">peak near H≈0.55</div></div>
+        <div class="cell"><div>Composite S</div><b id="kS">—</b><div class="hint">0.45·HRi + 0.35·Burst + 0.20·Vol</div></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="pill" id="tierBadge">Tier: —</div>
+        <div class="pill" id="entryBadge">Entry: —</div>
+        <div class="pill" id="pinkBadge">Pink Gate: off</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OUTPUT -->
+  <section class="card">
+    <div class="body">
+      <h3>Signal</h3>
+      <div class="out" id="out">(result will print here)</div>
+      <div class="hint" style="margin-top:8px">
+        Format: <span class="hl">HH:MM – targetx [+05s] (Tier, Entry)</span>  •  Backup: HH:MM – backupx (+3m)
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  Built for manual analysis. Gambling is risky — there are no guaranteed outcomes. Use at your own discretion.
+</footer>
+
+  </div>  <script>
+    const $ = (id)=>document.getElementById(id);
+    const clip=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+    const round1=(x)=>Math.round(x*10)/10;
+
+    function parseNums(v){
+      if(!v) return [];
+      return v.split(/[\s,]+/).map(Number).filter(n=>Number.isFinite(n));
+    }
+
+    function countGE(arr,thr){return arr.reduce((a,x)=>a+(x>=thr?1:0),0)}
+    function countIn(arr,a,b){return arr.reduce((t,x)=>t+((x>=a && x<=b)?1:0),0)}
+
+    function entropyNorm(counts){
+      const n = counts.reduce((a,b)=>a+b,0);
+      if(n===0) return 0;
+      const ps = counts.map(c=>c/n).filter(p=>p>0);
+      const H = -ps.reduce((a,p)=>a+p*Math.log(p),0);
+      const Hmax = Math.log(counts.length);
+      return Hmax>0 ? H/Hmax : 0; // 0..1
+    }
+
+    function nowColomboHHMM(){
+      const d = new Date();
+      return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Colombo'});
+    }
+
+    function decideTier(HRi,Burst,Vol, pinkDrop){
+      const sStrict = (HRi>=0.18?1:0) + (Burst>=0.40?1:0) + (Vol>=0.60?1:0);
+      const sRelax  = (HRi>=0.10?1:0) + (Burst>=0.25?1:0) + (Vol>=0.45?1:0);
+      let tier = 'NO-TRADE';
+      if(sStrict>=2) tier='Tier-1';
+      else if(sStrict===1 && sRelax>=2) tier='Tier-2';
+      else if(sRelax>=2) tier='Tier-3';
+      if(pinkDrop) tier='NO-TRADE';
+      return tier;
+    }
+
+    function tierProps(tier){
+      if(tier==='Tier-1') return {lift:1.6, cap:18.0, delta:1.5, entry:'Direct'};
+      if(tier==='Tier-2') return {lift:0.9, cap:14.2, delta:1.0, entry:'Direct'};
+      if(tier==='Tier-3') return {lift:0.0, cap:10.8, delta:0.8, entry:'Skip-1'};
+      return {lift:0, cap:0, delta:0, entry:'—'};
+    }
+
+    function compute(){
+      const r60 = parseNums($("roll60").value);
+      const r30 = parseNums($("roll30").value);
+      const r8  = parseNums($("roll8").value);
+      const hLast = parseFloat($("hLast").value||'0');
+      const pgOn = $("pinkGate").checked;
+      const last5 = parseNums($("last5").value).slice(-5);
+      const hits12 = parseInt($("hits12").value||'0',10);
+      const t3loss = parseInt($("t3loss").value||'0',10);
+      const pgMissed = $("pgMissed").checked;
+
+      // HRi density
+      const D10 = r60.length? countGE(r60,10)/60 : 0;
+      const HRi = clip(D10,0,1);
+
+      // Burst momentum
+      const B6 = r8.length? countGE(r8,6)/8 : 0;
+      const S2 = r8.length? (r8.reduce((a,x)=>a+(x<2?1:0),0)/8) : 0;
+      const bonus = (S2>0.5?0.2:0);
+      const Burst = clip(0.65*B6 + 0.35*bonus,0,1);
+
+      // Volatility from entropy on roll30 bins
+      let bins=[0,0,0,0,0]; // {<2, 2–4, 4–7, 7–12, ≥12}
+      for(const x of r30){
+        if(x<2) bins[0]++; else if(x<4) bins[1]++; else if(x<7) bins[2]++; else if(x<12) bins[3]++; else bins[4]++;
+      }
+      const H = entropyNorm(bins); // 0..1
+      const Vraw = 1 - Math.abs(H - 0.55)/0.55;
+      const Vol = clip(Vraw,0,1);
+
+      // Pink gate drop
+      let pinkDrop=false; let pinkNote='off';
+      if(pgOn && !pgMissed){
+        const cnt = countIn(last5,2.00,2.20);
+        if(cnt>=3){ pinkDrop=true; pinkNote='TRIGGERED → NO‑TRADE'; }
+        else { pinkNote='on'; }
+      } else if(pgOn && pgMissed){
+        pinkNote='cooldown';
+      }
+
+      // Tier decision
+      let tier = decideTier(HRi,Burst,Vol,pinkDrop);
+
+      // Safety: if last 12 have ≥2 hits ≥10x ⇒ allow Tier‑1/Tier‑2 only for next 1 attempt
+      if(hits12>=2 && tier==='Tier-3') tier='NO-TRADE';
+
+      // Safety: if 3 consecutive Tier-3 losses ⇒ require Tier‑2+
+      if(t3loss>=3 && tier==='Tier-3') tier='NO-TRADE';
+
+      // Compute target/backup when tradable
+      let entry='—', target='—', backup='—';
+      if(tier!=='NO-TRADE'){
+        const S = clip(0.45*HRi + 0.35*Burst + 0.20*Vol, 0, 1);
+        const mem = 0.30 * clip(hLast/20, 0, 1);
+        const p = tierProps(tier);
+        const base = 6.8 + 9.0*S; // 6.8→15.8
+        let tgt = base + p.lift + mem;
+        tgt = Math.min(tgt, p.cap);
+        target = round1(tgt);
+        backup = round1(Math.max(target - p.delta, 5.5));
+        entry = p.entry;
+      }
+
+      // Badges
+      $("kHri").textContent = HRi.toFixed(3);
+      $("kBurst").textContent = Burst.toFixed(3);
+      $("kVol").textContent = Vol.toFixed(3);
+      $("kS").textContent = (0.45*HRi + 0.35*Burst + 0.20*Vol).toFixed(3);
+      $("pinkBadge").textContent = 'Pink Gate: ' + pinkNote;
+
+      const tb = $("tierBadge");
+      tb.textContent = 'Tier: ' + tier;
+      tb.className = 'pill ' + (tier==='Tier-1'?'tier-1': tier==='Tier-2'?'tier-2': tier==='Tier-3'?'tier-3':'no');
+      const eb = $("entryBadge");
+      eb.textContent = 'Entry: ' + entry;
+
+      // Output string
+      const tNow = nowColomboHHMM();
+      let out = '';
+      if(tier==='NO-TRADE'){
+        out = `${tNow} – NO‑TRADE (safeties/pink gate applied)`;
+      } else {
+        out = `${tNow} – ${target}x [+05s] (${tier}, ${entry})\nBackup: ${tNow} – ${backup}x (+3m)`;
+      }
+      $("out").textContent = out;
+    }
+
+    function demoFill(){
+      $("roll60").value = '1.7, 12.4, 1.9, 2.3, 6.9, 1.6, 8.1, 1.8, 10.2, 3.4, 2.0, 7.6, 1.4, 1.9, 13.2, 2.7, 1.8, 2.1, 1.7, 6.3, 1.9, 1.6, 2.2, 1.8, 9.7, 1.5, 2.0, 3.8, 6.1, 1.7, 2.9, 4.2, 1.9, 2.5, 7.2, 1.8, 1.9, 2.0, 4.8, 1.6, 11.5, 2.7, 1.9, 2.1, 6.2, 1.8, 1.9, 2.2, 1.7, 2.0, 4.1, 2.6, 1.6, 2.2, 1.9, 2.0, 1.7, 2.1, 1.8, 7.4';
+      $("roll30").value = '1.9, 2.1, 3.9, 6.0, 11.8, 1.5, 2.2, 4.6, 6.9, 1.8, 2.0, 1.7, 3.1, 5.5, 7.8, 12.2, 1.6, 2.4, 4.1, 2.8, 1.9, 2.0, 4.9, 6.1, 1.7, 2.2, 1.8, 3.5, 6.4, 10.9';
+      $("roll8").value  = '6.3, 1.7, 8.9, 1.3, 2.2, 1.8, 7.1, 12.0';
+      $("hLast").value = '13.4';
+      $("last5").value = '2.14, 2.05, 1.92, 2.11, 1.98';
+      $("pinkGate").checked = true;
+      $("hits12").value = '1';
+      $("t3loss").value = '0';
+      $("pgMissed").checked = false;
+    }
+
+    function clearAll(){
+      ["roll60","roll30","roll8","hLast","last5"].forEach(id=>$(id).value='');
+      $("pinkGate").checked=false; $("hits12").value='0'; $("t3loss").value='0'; $("pgMissed").checked=false;
+      $("out").textContent='(result will print here)';
+      $("kHri").textContent='—'; $("kBurst").textContent='—'; $("kVol").textContent='—'; $("kS").textContent='—';
+      $("tierBadge").textContent='Tier: —'; $("entryBadge").textContent='Entry: —'; $("pinkBadge").textContent='Pink Gate: off';
+    }
+
+    function copyOut(){
+      const txt = $("out").textContent.trim();
+      if(!txt) return;
+      navigator.clipboard.writeText(txt).then(()=>{
+        const b = document.createElement('div');
+        b.textContent = 'Copied!';
+        b.style.position='fixed'; b.style.bottom='16px'; b.style.right='16px'; b.style.background='#0b1420'; b.style.border='1px solid #2a3c52'; b.style.padding='8px 10px'; b.style.borderRadius='8px';
+        document.body.appendChild(b); setTimeout(()=>b.remove(),900);
+      });
+    }
+
+    $("btnRun").onclick = compute;
+    $("btnDemo").onclick = ()=>{demoFill(); compute();};
+    $("btnClear").onclick = clearAll;
+    $("btnCopy").onclick = copyOut;
+
+    // live clock
+    function tick(){ $("clock").textContent = nowColomboHHMM()+ ' Asia/Colombo'; }
+    tick(); setInterval(tick, 1000);
+  </script></body>
+</html>
